@@ -1,17 +1,14 @@
-# AlphaOS Weather Desk
+# AlphaOS
 
-A beginner-friendly weather dashboard with a retro desktop-inspired interface. It runs as a static website—no build tools, server, or API key required.
+AlphaOS is a retro desktop-style web prototype.
 
-## Try it
+## Apps
 
-1. Open `index.html` in a browser, or publish the repository with GitHub Pages.
-2. The dashboard starts with London. Search for another city, use **My location**, or switch between Celsius and Fahrenheit.
-3. Location access requires browser permission and usually a secure context (HTTPS or localhost).
+- **Weather Desk** — live weather and 5-day forecasts from Open-Meteo.
+- **Alpha Explorer** — a framed browser interface with address entry, navigation controls, and a safe fallback for sites that block embedding.
 
-## How it works
+## Run
 
-- City names are looked up with the free [Open-Meteo Geocoding API](https://open-meteo.com/en/docs/geocoding-api).
-- Current conditions and forecasts come from the [Open-Meteo Forecast API](https://open-meteo.com/en/docs).
-- No API key or third-party JavaScript packages are used.
+Open `index.html` through a local web server or GitHub Pages. Double-click or click a desktop shortcut to open an app.
 
-The weather service can be unavailable occasionally; if so, try again later. This is a front-end dashboard prototype, not yet a bootable operating system.
+Browser pages that block iframe embedding cannot always display inside the app. Use **Open in new tab** in that situation.

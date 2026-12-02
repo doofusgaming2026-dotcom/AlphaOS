@@ -3,23 +3,22 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#c0c0c0">
-  <title>AlphaOS Weather</title>
+  <meta name="theme-color" content="#008080">
+  <title>AlphaOS</title>
   <link rel="stylesheet" href="styles.css">
   <script src="app.js" defer></script>
 </head>
 <body>
   <main class="desktop">
-    <header class="topbar">
-      <a class="brand" href="./" aria-label="AlphaOS Weather home"><span class="brand-mark" aria-hidden="true">A</span> AlphaOS</a>
-      <span class="topbar-title">Weather Desk</span>
-      <time id="clock" class="clock" aria-label="Current time"></time>
-    </header>
+    <section class="desktop-icons" aria-label="Desktop shortcuts">
+      <button class="desktop-icon" id="weather-shortcut" type="button"><span class="desktop-icon-art weather-art" aria-hidden="true">☀</span><span>Weather Desk</span></button>
+      <button class="desktop-icon" id="explorer-shortcut" type="button"><span class="desktop-icon-art explorer-art" aria-hidden="true">e</span><span>Alpha Explorer</span></button>
+    </section>
 
-    <section class="app-window" aria-labelledby="page-title">
+    <section class="app-window weather-window" id="weather-window" aria-labelledby="weather-title">
       <div class="window-titlebar">
         <span class="window-icon" aria-hidden="true">☼</span>
-        <h1 id="page-title">Weather Desk</h1>
+        <h1 id="weather-title">Weather Desk</h1>
         <div class="window-controls" aria-hidden="true"><span>_</span><span>□</span><span>×</span></div>
       </div>
 
@@ -45,7 +44,7 @@
             </div>
             <div class="temperature-wrap">
               <span id="weather-icon" class="weather-icon" aria-hidden="true">☀</span>
-              <p class="temperature"><span id="temperature"></span><span class="degree">°</span></p>
+              <p class="temperature"><span id="temperature"></span><span class="degree">°C</span></p>
             </div>
           </div>
           <div class="details-grid">
@@ -55,12 +54,10 @@
             <div class="detail"><span class="detail-label">Today</span><strong id="high-low">—</strong></div>
           </div>
         </section>
-
         <section class="forecast-section" aria-labelledby="hourly-title">
           <div class="section-heading"><h2 id="hourly-title">Next hours</h2><span class="section-note">Local time</span></div>
           <div id="hourly-list" class="hourly-list"></div>
         </section>
-
         <section class="forecast-section" aria-labelledby="daily-title">
           <div class="section-heading"><h2 id="daily-title">5-day outlook</h2><span class="section-note">High / low</span></div>
           <div id="daily-list" class="daily-list"></div>
@@ -69,7 +66,41 @@
 
       <footer class="window-footer">Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a> · AlphaOS preview</footer>
     </section>
-    <footer class="desktop-footer"><span>Ready</span><span>Weather Desk 1.0</span></footer>
+
+    <section class="app-window explorer-window" id="explorer-window" aria-labelledby="explorer-title" hidden>
+      <div class="window-titlebar explorer-titlebar">
+        <span class="window-icon explorer-icon" aria-hidden="true">e</span>
+        <h1 id="explorer-title">Alpha Explorer</h1>
+        <div class="window-controls" aria-label="Window controls"><button type="button" aria-label="Minimize">_</button><button type="button" aria-label="Maximize">□</button><button type="button" id="close-explorer" aria-label="Close">×</button></div>
+      </div>
+      <nav class="browser-menu" aria-label="Browser menu"><button type="button">File</button><button type="button">Edit</button><button type="button">View</button><button type="button">Favorites</button><button type="button">Help</button></nav>
+      <div class="browser-toolbar">
+        <button class="nav-button" id="browser-back" type="button" title="Back" aria-label="Back">◀</button>
+        <button class="nav-button" id="browser-forward" type="button" title="Forward" aria-label="Forward">▶</button>
+        <button class="nav-button" id="browser-home" type="button" title="Home" aria-label="Home">⌂</button>
+        <form id="address-form" class="address-form">
+          <label for="address-input">Address</label>
+          <input id="address-input" name="address" type="url" value="https://www.example.com" spellcheck="false">
+          <button class="button primary" type="submit">Go</button>
+        </form>
+      </div>
+      <div class="browser-status" id="browser-status">Ready</div>
+      <div class="browser-content" id="browser-content">
+        <iframe id="browser-frame" title="Web page" src="https://www.example.com" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+        <div class="browser-fallback" id="browser-fallback" hidden>
+          <span class="fallback-icon" aria-hidden="true">e</span>
+          <h2>Page could not be displayed</h2>
+          <p>This website may block embedding. Open it in a new browser tab instead.</p>
+          <button class="button primary" id="open-new-tab" type="button">Open in new tab</button>
+        </div>
+      </div>
+    </section>
+
+    <footer class="taskbar">
+      <button class="start-button" id="start-button" type="button"><span class="brand-mark" aria-hidden="true">A</span> Start</button>
+      <span class="taskbar-app" id="taskbar-app">Desktop</span>
+      <time class="taskbar-clock" id="clock"></time>
+    </footer>
   </main>
 </body>
 </html>

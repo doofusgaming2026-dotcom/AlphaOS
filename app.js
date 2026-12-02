@@ -1,214 +1,27 @@
-const API_BASE = 'https://api.open-meteo.com/v1/forecast';
-const GEOCODING_BASE = 'https://geocoding-api.open-meteo.com/v1/search';
+const API_BASE='https://api.open-meteo.com/v1/forecast',GEOCODING_BASE='https://geocoding-api.open-meteo.com/v1/search';
+const el={form:document.querySelector('#search-form'),input:document.querySelector('#city-input'),location:document.querySelector('#location-button'),unit:document.querySelector('#unit-button'),status:document.querySelector('#status'),content:document.querySelector('#weather-content'),clock:document.querySelector('#clock')};
+let fahrenheit=false,latest=null;
+const codes={0:['Clear sky','☀'],1:['Mostly clear','🌤'],2:['Partly cloudy','⛅'],3:['Overcast','☁'],45:['Foggy','🌫'],48:['Icy fog','🌫'],51:['Light drizzle','🌦'],53:['Drizzle','🌦'],55:['Heavy drizzle','🌧'],56:['Freezing drizzle','🌧'],57:['Heavy freezing drizzle','🌧'],61:['Light rain','🌦'],63:['Rain','🌧'],65:['Heavy rain','🌧'],71:['Light snow','🌨'],73:['Snow','❄'],75:['Heavy snow','❄'],77:['Snow grains','❄'],80:['Rain showers','🌦'],81:['Heavy showers','🌧'],82:['Violent showers','⛈'],85:['Snow showers','🌨'],86:['Heavy snow showers','❄'],95:['Thunderstorm','⛈'],96:['Thunderstorm with hail','⛈'],99:['Heavy thunderstorm with hail','⛈']};
+const describe=c=>codes[c]||(c>=95?['Thunderstorm','⛈']:['Weather unavailable','☁']);
+const temp=v=>`${Math.round(fahrenheit?v*9/5+32:v)}°${fahrenheit?'F':'C'}`;
+const short=v=>`${Math.round(fahrenheit?v*9/5+32:v)}°`;
+function status(t,error=false){el.status.textContent=t;el.status.classList.toggle('error',error);el.status.hidden=false}
+async function json(url){const r=await fetch(url);if(!r.ok)throw Error('Weather service unavailable. Please try again.');return r.json()}
+async function findCity(name){const p=new URLSearchParams({name,count:'1',language:'en',format:'json'}),d=await json(`${GEOCODING_BASE}?${p}`);if(!d.results?.length)throw Error(`Couldn't find “${name}”.`);return d.results[0]}
+async function forecast(place){const p=new URLSearchParams({latitude:place.latitude,longitude:place.longitude,current:'temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m',hourly:'temperature_2m,weather_code',daily:'weather_code,temperature_2m_max,temperature_2m_min',forecast_days:'5',timezone:'auto'});return json(`${API_BASE}?${p}`)}
+function render(place,w){latest={place,w};const c=w.current,d=w.daily,[label,icon]=describe(c.weather_code);document.querySelector('#location-name').textContent=[place.name,place.admin1,place.country].filter(Boolean).join(', ');document.querySelector('#current-date').textContent=new Intl.DateTimeFormat(undefined,{weekday:'long',month:'long',day:'numeric'}).format(new Date());document.querySelector('#condition').textContent=label;document.querySelector('#weather-icon').textContent=icon;document.querySelector('#temperature').textContent=Math.round(c.temperature_2m);document.querySelector('.degree').textContent=`°${fahrenheit?'F':'C'}`;document.querySelector('#feels-like').textContent=temp(c.apparent_temperature);document.querySelector('#humidity').textContent=`${c.relative_humidity_2m}%`;document.querySelector('#wind').textContent=`${Math.round(c.wind_speed_10m)} ${w.current_units.wind_speed_10m}`;document.querySelector('#high-low').textContent=`${short(d.temperature_2m_max[0])} / ${short(d.temperature_2m_min[0])}`;
+let start=w.hourly.time.findIndex(t=>t>=c.time);start=start<0?0:start;document.querySelector('#hourly-list').replaceChildren(...w.hourly.time.slice(start,start+8).map((time,i)=>{const n=start+i,[,symbol]=describe(w.hourly.weather_code[n]),a=document.createElement('article');a.className='hour-card';a.innerHTML=`<span class="hour-label">${i?'':'Now'}</span><span class="forecast-icon">${symbol}</span><strong>${short(w.hourly.temperature_2m[n])}</strong>`;if(i)a.querySelector('.hour-label').textContent=new Intl.DateTimeFormat(undefined,{hour:'numeric'}).format(new Date(time));return a}));document.querySelector('#daily-list').replaceChildren(...d.time.map((day,i)=>{const [label,icon]=describe(d.weather_code[i]),a=document.createElement('div');a.className='daily-row';a.innerHTML=`<strong>${i?'':'Today'}</strong><span class="daily-condition">${icon} ${label}</span><span class="daily-range">${short(d.temperature_2m_max[i])} / ${short(d.temperature_2m_min[i])}</span>`;if(i)a.querySelector('strong').textContent=new Intl.DateTimeFormat(undefined,{weekday:'short'}).format(new Date(`${day}T12:00:00`));return a}));el.content.hidden=false;el.status.hidden=true}
+async function load(place){status('Fetching the latest forecast…');el.content.hidden=true;try{render(place,await forecast(place))}catch(e){status(e.message,true)}}
+el.form.addEventListener('submit',async e=>{e.preventDefault();const name=el.input.value.trim();if(!name)return;status('Looking up that city…');el.content.hidden=true;try{await load(await findCity(name))}catch(e){status(e.message,true)}});el.location.addEventListener('click',()=>{if(!navigator.geolocation)return status('Location is not supported.',true);status('Waiting for your location…');navigator.geolocation.getCurrentPosition(async({coords})=>load({name:'Your location',latitude:coords.latitude,longitude:coords.longitude}),()=>status('Could not access your location.',true))});el.unit.addEventListener('click',()=>{fahrenheit=!fahrenheit;el.unit.textContent=`°${fahrenheit?'F':'C'}`;if(latest)render(latest.place,latest.w)});
+function clock(){el.clock.textContent=new Intl.DateTimeFormat(undefined,{weekday:'short',hour:'2-digit',minute:'2-digit'}).format(new Date())}clock();setInterval(clock,30000);findCity('London').then(load).catch(e=>status(e.message,true));
 
-const elements = {
-  form: document.querySelector('#search-form'),
-  input: document.querySelector('#city-input'),
-  locationButton: document.querySelector('#location-button'),
-  unitButton: document.querySelector('#unit-button'),
-  status: document.querySelector('#status'),
-  content: document.querySelector('#weather-content'),
-  clock: document.querySelector('#clock'),
-};
+const weatherWindow=document.querySelector('#weather-window'),explorerWindow=document.querySelector('#explorer-window'),taskbarApp=document.querySelector('#taskbar-app');
+function showWindow(windowName){weatherWindow.hidden=windowName!=='weather';explorerWindow.hidden=windowName!=='explorer';taskbarApp.textContent=windowName==='explorer'?'Alpha Explorer':windowName==='weather'?'Weather Desk':'Desktop'}
+document.querySelector('#weather-shortcut').addEventListener('dblclick',()=>showWindow('weather'));document.querySelector('#weather-shortcut').addEventListener('click',()=>showWindow('weather'));document.querySelector('#explorer-shortcut').addEventListener('dblclick',()=>showWindow('explorer'));document.querySelector('#explorer-shortcut').addEventListener('click',()=>showWindow('explorer'));
+document.querySelector('#close-explorer').addEventListener('click',()=>showWindow('weather'));
 
-let useFahrenheit = false;
-let latestWeather = null;
-
-const weatherDescriptions = {
-  0: ['Clear sky', '☀'],
-  1: ['Mostly clear', '🌤'],
-  2: ['Partly cloudy', '⛅'],
-  3: ['Overcast', '☁'],
-  45: ['Foggy', '🌫'],
-  48: ['Icy fog', '🌫'],
-  51: ['Light drizzle', '🌦'],
-  53: ['Drizzle', '🌦'],
-  55: ['Heavy drizzle', '🌧'],
-  56: ['Freezing drizzle', '🌧'],
-  57: ['Heavy freezing drizzle', '🌧'],
-  61: ['Light rain', '🌦'],
-  63: ['Rain', '🌧'],
-  65: ['Heavy rain', '🌧'],
-  66: ['Freezing rain', '🌧'],
-  67: ['Heavy freezing rain', '🌧'],
-  71: ['Light snow', '🌨'],
-  73: ['Snow', '❄'],
-  75: ['Heavy snow', '❄'],
-  77: ['Snow grains', '❄'],
-  80: ['Rain showers', '🌦'],
-  81: ['Heavy showers', '🌧'],
-  82: ['Violent showers', '⛈'],
-  85: ['Snow showers', '🌨'],
-  86: ['Heavy snow showers', '❄'],
-  izzle: ['Thunderstorm', '⛈'],
-  96: ['Thunderstorm with hail', '⛈'],
-  99: ['Heavy thunderstorm with hail', '⛈'],
-};
-
-function describeWeather(code) {
-  if (code >= 95 && !weatherDescriptions[code]) return ['Thunderstorm', '⛈'];
-  return weatherDescriptions[code] || ['Weather unavailable', '☁'];
-}
-
-function setStatus(message, isError = false) {
-  elements.status.textContent = message;
-  elements.status.classList.toggle('error', isError);
-  elements.status.hidden = false;
-}
-
-function temperature(value) {
-  const converted = useFahrenheit ? (value * 9) / 5 + 32 : value;
-  return `${Math.round(converted)}°${useFahrenheit ? 'F' : 'C'}`;
-}
-
-function shortTemperature(value) {
-  const converted = useFahrenheit ? (value * 9) / 5 + 32 : value;
-  return `${Math.round(converted)}°`;
-}
-
-function formatDate(dateString, options) {
-  return new Intl.DateTimeFormat(undefined, options).format(new Date(`${dateString}T12:00:00`));
-}
-
-function updateClock() {
-  elements.clock.textContent = new Intl.DateTimeFormat(undefined, {
-    weekday: 'short', hour: '2-digit', minute: '2-digit',
-  }).format(new Date());
-}
-
-async function getJson(url) {
-  const response = await fetch(url);
-  if (!response.ok) throw new Error('The weather service could not be reached. Please try again.');
-  return response.json();
-}
-
-async function findCity(name) {
-  const params = new URLSearchParams({ name, count: '1', language: 'en', format: 'json' });
-  const data = await getJson(`${GEOCODING_BASE}?${params}`);
-  if (!data.results?.length) throw new Error(`Couldn't find “${name}”. Check the spelling and try again.`);
-  return data.results[0];
-}
-
-async function getForecast(latitude, longitude) {
-  const params = new URLSearchParams({
-    latitude: String(latitude),
-    longitude: String(longitude),
-    current: 'temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code,wind_speed_10m',
-    hourly: 'temperature_2m,weather_code',
-    daily: 'weather_code,temperature_2m_max,temperature_2m_min',
-    forecast_days: '5',
-    timezone: 'auto',
-  });
-  return getJson(`${API_BASE}?${params}`);
-}
-
-function renderWeather(place, weather) {
-  latestWeather = { place, weather };
-  const current = weather.current;
-  const currentDescription = describeWeather(current.weather_code);
-  const today = weather.daily;
-
-  document.querySelector('#location-name').textContent = [place.name, place.admin1, place.country].filter(Boolean).join(', ');
-  document.querySelector('#current-date').textContent = new Intl.DateTimeFormat(undefined, {
-    weekday: 'long', month: 'long', day: 'numeric',
-  }).format(new Date());
-  document.querySelector('#condition').textContent = currentDescription[0];
-  document.querySelector('#weather-icon').textContent = currentDescription[1];
-  document.querySelector('#temperature').textContent = Math.round(current.temperature_2m);
-  document.querySelector('.degree').textContent = `°${useFahrenheit ? 'F' : 'C'}`;
-  document.querySelector('#feels-like').textContent = temperature(current.apparent_temperature);
-  document.querySelector('#humidity').textContent = `${current.relative_humidity_2m}%`;
-  document.querySelector('#wind').textContent = `${Math.round(current.wind_speed_10m)} ${weather.current_units.wind_speed_10m}`;
-  document.querySelector('#high-low').textContent = `${shortTemperature(today.temperature_2m_max[0])} / ${shortTemperature(today.temperature_2m_min[0])}`;
-
-  const hourlyNow = weather.hourly.time.findIndex((time) => time >= current.time);
-  const start = hourlyNow < 0 ? 0 : hourlyNow;
-  document.querySelector('#hourly-list').replaceChildren(...weather.hourly.time.slice(start, start + 8).map((time, index) => {
-    const itemIndex = start + index;
-    const [description, icon] = describeWeather(weather.hourly.weather_code[itemIndex]);
-    const card = document.createElement('article');
-    card.className = 'hour-card';
-    const label = document.createElement('span');
-    label.className = 'hour-label';
-    label.textContent = itemIndex === start ? 'Now' : new Intl.DateTimeFormat(undefined, { hour: 'numeric' }).format(new Date(time));
-    const symbol = document.createElement('span');
-    symbol.className = 'forecast-icon';
-    symbol.textContent = icon;
-    symbol.setAttribute('aria-label', description);
-    const value = document.createElement('strong');
-    value.textContent = shortTemperature(weather.hourly.temperature_2m[itemIndex]);
-    card.append(label, symbol, value);
-    return card;
-  }));
-
-  document.querySelector('#daily-list').replaceChildren(...today.time.map((date, index) => {
-    const [description, icon] = describeWeather(today.weather_code[index]);
-    const row = document.createElement('div');
-    row.className = 'daily-row';
-    const day = document.createElement('strong');
-    day.textContent = index === 0 ? 'Today' : formatDate(date, { weekday: 'short' });
-    const symbol = document.createElement('span');
-    symbol.className = 'daily-condition';
-    symbol.textContent = `${icon} ${description}`;
-    const range = document.createElement('span');
-    range.className = 'daily-range';
-    range.textContent = `${shortTemperature(today.temperature_2m_max[index])} / ${shortTemperature(today.temperature_2m_min[index])}`;
-    row.append(day, symbol, range);
-    return row;
-  }));
-
-  elements.content.hidden = false;
-  elements.status.hidden = true;
-}
-
-async function loadForPlace(place) {
-  setStatus('Fetching the latest forecast…');
-  elements.content.hidden = true;
-  try {
-    const weather = await getForecast(place.latitude, place.longitude);
-    renderWeather(place, weather);
-  } catch (error) {
-    setStatus(error.message || 'Something went wrong while loading weather.', true);
-  }
-}
-
- elements.form.addEventListener('submit', async (event) => {
-  event.preventDefault();
-  const city = elements.input.value.trim();
-  if (!city) return;
-  setStatus('Looking up that city…');
-  elements.content.hidden = true;
-  try {
-    await loadForPlace(await findCity(city));
-  } catch (error) {
-    setStatus(error.message || 'Could not find that city.', true);
-  }
-});
-
-elements.locationButton.addEventListener('click', () => {
-  if (!navigator.geolocation) {
-    setStatus('Location is not supported by this browser. Search for a city instead.', true);
-    return;
-  }
-  setStatus('Waiting for your location…');
-  navigator.geolocation.getCurrentPosition(async ({ coords }) => {
-    try {
-      const params = new URLSearchParams({ latitude: String(coords.latitude), longitude: String(coords.longitude), language: 'en', format: 'json' });
-      const data = await getJson(`${GEOCODING_BASE}?${params}`);
-      const result = data.results?.[0] || { name: 'Your location', latitude: coords.latitude, longitude: coords.longitude };
-      await loadForPlace(result);
-    } catch (error) {
-      setStatus(error.message || 'Could not load weather for your location.', true);
-    }
-  }, () => setStatus('Could not access your location. Check browser permission or search for a city.', true));
-});
-
-elements.unitButton.addEventListener('click', () => {
-  useFahrenheit = !useFahrenheit;
-  elements.unitButton.textContent = useFahrenheit ? '°F' : '°C';
-  if (latestWeather) renderWeather(latestWeather.place, latestWeather.weather);
-});
-
-updateClock();
-setInterval(updateClock, 30_000);
-findCity('London').then(loadForPlace).catch((error) => setStatus(error.message || 'Could not load the starter city.', true));
+const frame=document.querySelector('#browser-frame'),address=document.querySelector('#address-input'),addressForm=document.querySelector('#address-form'),fallback=document.querySelector('#browser-fallback'),browserStatus=document.querySelector('#browser-status'),historyList=['https://www.example.com'],historyIndex=0,home='https://www.example.com';
+function normalizeAddress(value){const trimmed=value.trim();if(!trimmed)return null;if(!/^https?:\/\//i.test(trimmed))return 'https://'+trimmed;return trimmed}
+function visit(url,record=true){const normalized=normalizeAddress(url);if(!normalized)return;address.value=normalized;browserStatus.textContent='Loading '+normalized;if(record){historyList.splice(historyIndex+1);historyList.push(normalized);historyIndex=historyList.length-1}frame.hidden=false;fallback.hidden=true;frame.src=normalized}
+addressForm.addEventListener('submit',e=>{e.preventEventDefault?.();e.preventDefault();visit(address.value)});document.querySelector('#browser-home').addEventListener('click',()=>visit(home));document.querySelector('#browser-back').addEventListener('click',()=>{if(historyIndex>0){historyIndex--;visit(historyList[historyIndex],false)}});document.querySelector('#browser-forward').addEventListener('click',()=>{if(historyIndex<historyList.length-1){historyIndex++;visit(historyList[historyIndex],false)}});document.querySelector('#open-new-tab').addEventListener('click',()=>window.open(address.value,'_blank','noopener,noreferrer'));
+frame.addEventListener('load',()=>{browserStatus.textContent='Done';try{void frame.contentWindow.location.href}catch{frame.hidden=true;fallback.hidden=false}});
