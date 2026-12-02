@@ -3,26 +3,25 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#008080">
-  <title>AlphaOS Weather Desk</title>
+  <meta name="theme-color" content="#c0c0c0">
+  <title>AlphaOS Weather</title>
   <link rel="stylesheet" href="styles.css">
   <script src="app.js" defer></script>
 </head>
 <body>
   <main class="desktop">
     <header class="topbar">
-      <a class="brand" href="./"><span class="brand-mark" aria-hidden="true">A</span> AlphaOS</a>
+      <a class="brand" href="./" aria-label="AlphaOS Weather home"><span class="brand-mark" aria-hidden="true">A</span> AlphaOS</a>
       <span class="topbar-title">Weather Desk</span>
       <time id="clock" class="clock" aria-label="Current time"></time>
     </header>
 
     <section class="app-window" aria-labelledby="page-title">
-      <div class="titlebar">
-        <span aria-hidden="true">☼</span>
+      <div class="window-titlebar">
+        <span class="window-icon" aria-hidden="true">☼</span>
         <h1 id="page-title">Weather Desk</h1>
         <div class="window-controls" aria-hidden="true"><span>_</span><span>□</span><span>×</span></div>
       </div>
-      <nav class="menu-bar" aria-label="Application menu"><span>File</span><span>View</span><span>Help</span></nav>
 
       <div class="toolbar">
         <form id="search-form" class="search-form" role="search">
@@ -30,7 +29,7 @@
           <input id="city-input" name="city" type="search" placeholder="Enter a city…" value="London" autocomplete="off" required>
           <button class="button primary" type="submit">Find</button>
         </form>
-        <button id="location-button" class="button" type="button">◎ My location</button>
+        <button id="location-button" class="button" type="button" title="Use your device location">◎ My location</button>
         <button id="unit-button" class="button unit-button" type="button" aria-label="Switch temperature units">°C</button>
       </div>
 
@@ -44,7 +43,10 @@
               <p id="current-date" class="muted"></p>
               <p id="condition" class="condition"></p>
             </div>
-            <div class="temperature-wrap"><span id="weather-icon" class="weather-icon" aria-hidden="true">☀</span><p class="temperature"><span id="temperature"></span><span id="degree" class="degree">°C</span></p></div>
+            <div class="temperature-wrap">
+              <span id="weather-icon" class="weather-icon" aria-hidden="true">☀</span>
+              <p class="temperature"><span id="temperature"></span><span class="degree">°</span></p>
+            </div>
           </div>
           <div class="details-grid">
             <div class="detail"><span class="detail-label">Feels like</span><strong id="feels-like">—</strong></div>
@@ -58,14 +60,16 @@
           <div class="section-heading"><h2 id="hourly-title">Next hours</h2><span class="section-note">Local time</span></div>
           <div id="hourly-list" class="hourly-list"></div>
         </section>
+
         <section class="forecast-section" aria-labelledby="daily-title">
           <div class="section-heading"><h2 id="daily-title">5-day outlook</h2><span class="section-note">High / low</span></div>
           <div id="daily-list" class="daily-list"></div>
         </section>
       </div>
+
       <footer class="window-footer">Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a> · AlphaOS preview</footer>
     </section>
-    <footer class="taskbar"><span class="start-button"><span class="brand-mark" aria-hidden="true">A</span> Start</span><span class="taskbar-app">☼ &nbsp; Weather Desk</span><span class="taskbar-clock" id="taskbar-clock"></span></footer>
+    <footer class="desktop-footer"><span>Ready</span><span>Weather Desk 1.0</span></footer>
   </main>
 </body>
 </html>

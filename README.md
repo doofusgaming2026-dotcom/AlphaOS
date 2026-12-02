@@ -1,11 +1,17 @@
 # AlphaOS Weather Desk
 
-A desktop-first weather dashboard with a retro, Windows-inspired window and taskbar on a teal desktop. This is a static website prototype, not a bootable operating system.
+A beginner-friendly weather dashboard with a retro desktop-inspired interface. It runs as a static website—no build tools, server, or API key required.
 
-## Run it
+## Try it
 
-Open `index.html` in a modern browser, or publish the repository with GitHub Pages. The dashboard starts with London. Search for a city, use **My location**, or switch between Celsius and Fahrenheit. Location access requires browser permission and a secure context such as HTTPS or localhost.
+1. Open `index.html` in a browser, or publish the repository with GitHub Pages.
+2. The dashboard starts with London. Search for another city, use **My location**, or switch between Celsius and Fahrenheit.
+3. Location access requires browser permission and usually a secure context (HTTPS or localhost).
 
-## Weather data
+## How it works
 
-The app uses the free [Open-Meteo Geocoding API](https://open-meteo.com/en/docs/geocoding-api) to find cities and [Open-Meteo Forecast API](https://open-meteo.com/en/docs) for current conditions and forecasts. No API key, build step, or JavaScript package is required.
+- City names are looked up with the free [Open-Meteo Geocoding API](https://open-meteo.com/en/docs/geocoding-api).
+- Current conditions and forecasts come from the [Open-Meteo Forecast API](https://open-meteo.com/en/docs).
+- No API key or third-party JavaScript packages are used.
+
+The weather service can be unavailable occasionally; if so, try again later. This is a front-end dashboard prototype, not yet a bootable operating system.
