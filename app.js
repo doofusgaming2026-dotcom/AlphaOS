@@ -1,27 +1,40 @@
-const API_BASE='https://api.open-meteo.com/v1/forecast',GEOCODING_BASE='https://geocoding-api.open-meteo.com/v1/search';
-const el={form:document.querySelector('#search-form'),input:document.querySelector('#city-input'),location:document.querySelector('#location-button'),unit:document.querySelector('#unit-button'),status:document.querySelector('#status'),content:document.querySelector('#weather-content'),clock:document.querySelector('#clock')};
-let fahrenheit=false,latest=null;
-const codes={0:['Clear sky','☀'],1:['Mostly clear','🌤'],2:['Partly cloudy','⛅'],3:['Overcast','☁'],45:['Foggy','🌫'],48:['Icy fog','🌫'],51:['Light drizzle','🌦'],53:['Drizzle','🌦'],55:['Heavy drizzle','🌧'],56:['Freezing drizzle','🌧'],57:['Heavy freezing drizzle','🌧'],61:['Light rain','🌦'],63:['Rain','🌧'],65:['Heavy rain','🌧'],71:['Light snow','🌨'],73:['Snow','❄'],75:['Heavy snow','❄'],77:['Snow grains','❄'],80:['Rain showers','🌦'],81:['Heavy showers','🌧'],82:['Violent showers','⛈'],85:['Snow showers','🌨'],86:['Heavy snow showers','❄'],95:['Thunderstorm','⛈'],96:['Thunderstorm with hail','⛈'],99:['Heavy thunderstorm with hail','⛈']};
-const describe=c=>codes[c]||(c>=95?['Thunderstorm','⛈']:['Weather unavailable','☁']);
-const temp=v=>`${Math.round(fahrenheit?v*9/5+32:v)}°${fahrenheit?'F':'C'}`;
-const short=v=>`${Math.round(fahrenheit?v*9/5+32:v)}°`;
-function status(t,error=false){el.status.textContent=t;el.status.classList.toggle('error',error);el.status.hidden=false}
-async function json(url){const r=await fetch(url);if(!r.ok)throw Error('Weather service unavailable. Please try again.');return r.json()}
-async function findCity(name){const p=new URLSearchParams({name,count:'1',language:'en',format:'json'}),d=await json(`${GEOCODING_BASE}?${p}`);if(!d.results?.length)throw Error(`Couldn't find “${name}”.`);return d.results[0]}
-async function forecast(place){const p=new URLSearchParams({latitude:place.latitude,longitude:place.longitude,current:'temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m',hourly:'temperature_2m,weather_code',daily:'weather_code,temperature_2m_max,temperature_2m_min',forecast_days:'5',timezone:'auto'});return json(`${API_BASE}?${p}`)}
-function render(place,w){latest={place,w};const c=w.current,d=w.daily,[label,icon]=describe(c.weather_code);document.querySelector('#location-name').textContent=[place.name,place.admin1,place.country].filter(Boolean).join(', ');document.querySelector('#current-date').textContent=new Intl.DateTimeFormat(undefined,{weekday:'long',month:'long',day:'numeric'}).format(new Date());document.querySelector('#condition').textContent=label;document.querySelector('#weather-icon').textContent=icon;document.querySelector('#temperature').textContent=Math.round(c.temperature_2m);document.querySelector('.degree').textContent=`°${fahrenheit?'F':'C'}`;document.querySelector('#feels-like').textContent=temp(c.apparent_temperature);document.querySelector('#humidity').textContent=`${c.relative_humidity_2m}%`;document.querySelector('#wind').textContent=`${Math.round(c.wind_speed_10m)} ${w.current_units.wind_speed_10m}`;document.querySelector('#high-low').textContent=`${short(d.temperature_2m_max[0])} / ${short(d.temperature_2m_min[0])}`;
-let start=w.hourly.time.findIndex(t=>t>=c.time);start=start<0?0:start;document.querySelector('#hourly-list').replaceChildren(...w.hourly.time.slice(start,start+8).map((time,i)=>{const n=start+i,[,symbol]=describe(w.hourly.weather_code[n]),a=document.createElement('article');a.className='hour-card';a.innerHTML=`<span class="hour-label">${i?'':'Now'}</span><span class="forecast-icon">${symbol}</span><strong>${short(w.hourly.temperature_2m[n])}</strong>`;if(i)a.querySelector('.hour-label').textContent=new Intl.DateTimeFormat(undefined,{hour:'numeric'}).format(new Date(time));return a}));document.querySelector('#daily-list').replaceChildren(...d.time.map((day,i)=>{const [label,icon]=describe(d.weather_code[i]),a=document.createElement('div');a.className='daily-row';a.innerHTML=`<strong>${i?'':'Today'}</strong><span class="daily-condition">${icon} ${label}</span><span class="daily-range">${short(d.temperature_2m_max[i])} / ${short(d.temperature_2m_min[i])}</span>`;if(i)a.querySelector('strong').textContent=new Intl.DateTimeFormat(undefined,{weekday:'short'}).format(new Date(`${day}T12:00:00`));return a}));el.content.hidden=false;el.status.hidden=true}
-async function load(place){status('Fetching the latest forecast…');el.content.hidden=true;try{render(place,await forecast(place))}catch(e){status(e.message,true)}}
-el.form.addEventListener('submit',async e=>{e.preventDefault();const name=el.input.value.trim();if(!name)return;status('Looking up that city…');el.content.hidden=true;try{await load(await findCity(name))}catch(e){status(e.message,true)}});el.location.addEventListener('click',()=>{if(!navigator.geolocation)return status('Location is not supported.',true);status('Waiting for your location…');navigator.geolocation.getCurrentPosition(async({coords})=>load({name:'Your location',latitude:coords.latitude,longitude:coords.longitude}),()=>status('Could not access your location.',true))});el.unit.addEventListener('click',()=>{fahrenheit=!fahrenheit;el.unit.textContent=`°${fahrenheit?'F':'C'}`;if(latest)render(latest.place,latest.w)});
-function clock(){el.clock.textContent=new Intl.DateTimeFormat(undefined,{weekday:'short',hour:'2-digit',minute:'2-digit'}).format(new Date())}clock();setInterval(clock,30000);findCity('London').then(load).catch(e=>status(e.message,true));
+// AlphaOS startup sound
+// Browsers require a user gesture before Web Audio can play. The chime starts
+// on the first user interaction, so it works even on pages that disallow autoplay.
+(() => {
+  const enabled = localStorage.getItem('alphaos-startup-sound') !== 'off';
+  let hasPlayed = false;
 
-const weatherWindow=document.querySelector('#weather-window'),explorerWindow=document.querySelector('#explorer-window'),taskbarApp=document.querySelector('#taskbar-app');
-function showWindow(windowName){weatherWindow.hidden=windowName!=='weather';explorerWindow.hidden=windowName!=='explorer';taskbarApp.textContent=windowName==='explorer'?'Alpha Explorer':windowName==='weather'?'Weather Desk':'Desktop'}
-document.querySelector('#weather-shortcut').addEventListener('dblclick',()=>showWindow('weather'));document.querySelector('#weather-shortcut').addEventListener('click',()=>showWindow('weather'));document.querySelector('#explorer-shortcut').addEventListener('dblclick',()=>showWindow('explorer'));document.querySelector('#explorer-shortcut').addEventListener('click',()=>showWindow('explorer'));
-document.querySelector('#close-explorer').addEventListener('click',()=>showWindow('weather'));
+  function playStartupChime() {
+    if (!enabled || hasPlayed) return;
+    hasPlayed = true;
 
-const frame=document.querySelector('#browser-frame'),address=document.querySelector('#address-input'),addressForm=document.querySelector('#address-form'),fallback=document.querySelector('#browser-fallback'),browserStatus=document.querySelector('#browser-status'),historyList=['https://www.example.com'],historyIndex=0,home='https://www.example.com';
-function normalizeAddress(value){const trimmed=value.trim();if(!trimmed)return null;if(!/^https?:\/\//i.test(trimmed))return 'https://'+trimmed;return trimmed}
-function visit(url,record=true){const normalized=normalizeAddress(url);if(!normalized)return;address.value=normalized;browserStatus.textContent='Loading '+normalized;if(record){historyList.splice(historyIndex+1);historyList.push(normalized);historyIndex=historyList.length-1}frame.hidden=false;fallback.hidden=true;frame.src=normalized}
-addressForm.addEventListener('submit',e=>{e.preventEventDefault?.();e.preventDefault();visit(address.value)});document.querySelector('#browser-home').addEventListener('click',()=>visit(home));document.querySelector('#browser-back').addEventListener('click',()=>{if(historyIndex>0){historyIndex--;visit(historyList[historyIndex],false)}});document.querySelector('#browser-forward').addEventListener('click',()=>{if(historyIndex<historyList.length-1){historyIndex++;visit(historyList[historyIndex],false)}});document.querySelector('#open-new-tab').addEventListener('click',()=>window.open(address.value,'_blank','noopener,noreferrer'));
-frame.addEventListener('load',()=>{browserStatus.textContent='Done';try{void frame.contentWindow.location.href}catch{frame.hidden=true;fallback.hidden=false}});
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContext) return;
+
+    const context = new AudioContext();
+    const notes = [261.63, 329.63, 392.00, 523.25];
+
+    notes.forEach((frequency, index) => {
+      const oscillator = context.createOscillator();
+      const gain = context.createGain();
+      const start = context.currentTime + index * 0.09;
+
+      oscillator.type = 'triangle';
+      oscillator.frequency.setValueAtTime(frequency, start);
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.exponentialRampToValueAtTime(0.12, start + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.38);
+
+      oscillator.connect(gain);
+      gain.connect(context.destination);
+      oscillator.start(start);
+      oscillator.stop(start + 0.42);
+    });
+
+    setTimeout(() => context.close(), 900);
+  }
+
+  document.addEventListener('pointerdown', playStartupChime, { once: true });
+  document.addEventListener('keydown', playStartupChime, { once: true });
+})();
